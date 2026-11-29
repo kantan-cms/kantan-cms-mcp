@@ -402,8 +402,13 @@ def register_tools(mcp: FastMCP) -> None:
 
     @mcp.tool()
     def create_record(project_id: str, collection_id: str, data: dict) -> object:
-        """Create a record in a collection. `data` is a flat map of field
-        custom_key -> value (match the collection's fields)."""
+        """Create a record in a collection.
+
+        `data` is a flat map of field **custom_key** -> value. You MUST key by
+        each field's `custom_key` (NOT its internal `col`). Call `list_fields`
+        on the collection FIRST to learn the available custom_keys (and types /
+        which are required), then insert. When inserting several records into the
+        same collection, read the fields once and reuse them for every insert."""
         return ApiAccessUseCase(_client()).create_record(
             project_id, collection_id, data
         )
@@ -412,8 +417,9 @@ def register_tools(mcp: FastMCP) -> None:
     def update_record(
         project_id: str, collection_id: str, record_id: str, data: dict
     ) -> object:
-        """Update a record. `data` holds the fields to change (field
-        custom_key -> value)."""
+        """Update a record. `data` holds the fields to change, keyed by each
+        field's **custom_key** (NOT its internal `col`); call `list_fields` first
+        if you don't already know the collection's custom_keys."""
         return ApiAccessUseCase(_client()).update_record(
             project_id, collection_id, record_id, data
         )

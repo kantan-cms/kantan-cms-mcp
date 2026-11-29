@@ -91,16 +91,19 @@ class ApiAccessUseCase:
 
     def create_record(self, project_id: str, collection_id: str,
                       data: dict) -> Any:
-        # `data` is a flat map of field custom_key -> value.
+        # `data` is a flat map of field custom_key -> value. The backend maps
+        # each custom_key to its storage (well-known column or attr); send it
+        # under `data`, never as raw `attr`.
         return self._api.request(
-            "POST", f"/collections/{collection_id}/records/", data, project_id
+            "POST", f"/collections/{collection_id}/records/",
+            {"data": data}, project_id,
         )
 
     def update_record(self, project_id: str, collection_id: str,
                       record_id: str, data: dict) -> Any:
         return self._api.request(
             "PATCH", f"/collections/{collection_id}/records/{record_id}",
-            data, project_id,
+            {"data": data}, project_id,
         )
 
     def delete_record(self, project_id: str, collection_id: str,
