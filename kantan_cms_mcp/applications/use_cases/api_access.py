@@ -11,6 +11,11 @@ from typing import Any
 
 from kantan_cms_mcp.domains.kantan_api import KantanApi
 
+# The build vault var the builder injects for the CMS API key (what the built
+# site reads) — the KANTAN_API_KEY convention used by the wizard / integration
+# guide. (configure_site_env still targets website-base-astro's CMS_API_KEY.)
+_BUILDER_ENV_API_KEY = "KANTAN_API_KEY"
+
 
 class ApiAccessUseCase:
     def __init__(self, api: KantanApi):
@@ -277,6 +282,41 @@ class ApiAccessUseCase:
         )
         return {"name": name, "key": token, "permissions": perms}
 
+    def create_api_key_managed(
+        self,
+        project_id: str,
+        name: str,
+        permissions: list | None = None,
+        expires_at: str | None = None,
+        save_to_builder_env: bool = False,
+    ) -> dict:
+        """Create an API key WITHOUT returning the raw token — echoing a secret in
+        the tool response (shown to the agent) is a leak, and the backend keeps
+        only the hash. Optionally store it as the builder's KANTAN_API_KEY secret
+        so the build can read it.
+
+        NOTE: when save_to_builder_env is False the token is unrecoverable
+        afterward (it is neither shown nor stored); pass True (or use
+        configure_site_env) to make it usable."""
+        created = self.create_api_key(project_id, name, permissions, expires_at)
+        result: dict = {
+            "ok": True,
+            "name": created["name"],
+            "permissions": created["permissions"],
+        }
+        if save_to_builder_env:
+            self.set_env_var(
+                project_id, _BUILDER_ENV_API_KEY, created["key"], secret=True
+            )
+            result["saved_as_env"] = f"{_BUILDER_ENV_API_KEY} (secret)"
+        else:
+            result["note"] = (
+                "The raw token is not shown and was not stored. Pass "
+                "save_to_builder_env=true to store it as the build's "
+                f"{_BUILDER_ENV_API_KEY}, or use configure_site_env."
+            )
+        return result
+
     # --- project env vars / secrets (the build vault) ---------------------
     def list_env_vars(self, project_id: str) -> Any:
         """List the project's env vars (secret values are write-only)."""
@@ -302,15 +342,16 @@ class ApiAccessUseCase:
         """One-shot setup so a built site (website-base-astro) can read the CMS:
         create an API key and store it + the project id in the build vault as
         CMS_API_KEY (secret) and PROJECT_ID. The builder injects these at build
-        time (GET /v1/api/build/env). Returns the API key ONCE. (CMS_BASE_URL is
-        not set — the site defaults it; add it with set_env_var if needed.)"""
+        time (GET /v1/api/build/env). The raw key is NOT returned — it is stored
+        write-only in the vault; echoing a secret in the tool response is a leak.
+        (CMS_BASE_URL is not set — the site defaults it; add it with set_env_var
+        if needed.)"""
         created = self.create_api_key(project_id, key_name, permissions)
         self.set_env_var(project_id, "CMS_API_KEY", created["key"], secret=True)
         self.set_env_var(project_id, "PROJECT_ID", project_id, secret=False)
         return {
             "ok": True,
             "api_key_name": key_name,
-            "api_key": created["key"],
             "vars_set": ["CMS_API_KEY (secret)", "PROJECT_ID"],
         }
 
