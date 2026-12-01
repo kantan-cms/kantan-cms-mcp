@@ -10,6 +10,7 @@ from functools import lru_cache
 from fastmcp import FastMCP
 
 from kantan_cms_mcp.applications.use_cases.api_access import ApiAccessUseCase
+from kantan_cms_mcp.applications.use_cases.create_project import CreateProjectUseCase
 from kantan_cms_mcp.applications.use_cases.download_website import (
     DownloadWebsiteUseCase,
 )
@@ -115,6 +116,19 @@ def register_tools(mcp: FastMCP) -> None:
             external_key=external_key,
         )
         return asdict(ProvisionAndGenerateUseCase(_client(), _ledger()).execute(lead))
+
+    @mcp.tool()
+    def create_project(
+        name: str,
+        description: str | None = None,
+        tenant_id: str | None = None,
+    ) -> dict:
+        """Create a new project. Pass tenant_id to create it directly in an
+        existing tenant (workspace); omit it to create an untenanted project you
+        can later move_project into a tenant. Prefer this over POST /project via
+        kantan_request — it builds the required {"project": {...}} body for you
+        (a flat body silently drops the project wrapper and 422s)."""
+        return CreateProjectUseCase(_client()).execute(name, description, tenant_id)
 
     @mcp.tool()
     def move_project(project_id: str, destination_tenant_id: str) -> dict:
