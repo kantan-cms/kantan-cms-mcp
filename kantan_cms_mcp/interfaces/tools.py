@@ -145,6 +145,16 @@ def register_tools(mcp: FastMCP) -> None:
         return ApiAccessUseCase(_client()).list_projects()
 
     @mcp.tool()
+    def update_tenant(
+        tenant_id: str,
+        name: str | None = None,
+        description: str | None = None,
+    ) -> object:
+        """Rename a tenant (workspace) or update its description. Owner or admin
+        only. Only the fields you pass are changed."""
+        return ApiAccessUseCase(_client()).update_tenant(tenant_id, name, description)
+
+    @mcp.tool()
     def move_project(project_id: str, destination_tenant_id: str) -> dict:
         """Move a project into another tenant. The backend enforces owner-of-both,
         single-member, and member-in-destination; it fails with a clear message

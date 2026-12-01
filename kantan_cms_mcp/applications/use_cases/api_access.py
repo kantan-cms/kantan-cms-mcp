@@ -55,6 +55,16 @@ class ApiAccessUseCase:
         the caller's role. Only the caller's own tenants (accepted memberships)."""
         return self._api.request("GET", "/tenant")
 
+    def update_tenant(self, tenant_id: str, name: str | None = None,
+                      description: str | None = None) -> Any:
+        """Rename a tenant / update its description (owner or admin). Only the
+        fields provided are changed."""
+        body = {
+            k: v for k, v in {"name": name, "description": description}.items()
+            if v is not None
+        }
+        return self._api.request("PATCH", f"/tenant/{tenant_id}", body)
+
     def list_projects(self) -> list[dict]:
         """CMS projects the caller is a member of, with the project's own
         attributes so you can filter client-side (by status, visibility,
