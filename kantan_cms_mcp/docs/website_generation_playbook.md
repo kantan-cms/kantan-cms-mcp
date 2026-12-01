@@ -94,6 +94,17 @@ pages/tone, and the media to feature. This blocks for minutes and bills as you.
 (`host_error`/`build_error` = failure). With the project's Preview app/mode off,
 the deploy goes straight live; with preview on it stages to preview first.
 
+**Reporting URLs to the user:**
+- **Live URL** — from `get_hosting_status`: it returns the custom hosting `url`
+  if one is set, otherwise the project's **default host**
+  `https://<project_id>.<host_domain>` (`is_default_url: true`). Give the user
+  that `url`.
+- **Preview URL** — use the viewable front-end preview
+  `https://<project_id>.<preview_domain>` (the `preview_url` field on
+  `get_hosting_status`). **Never** hand the user the internal presigned preview
+  URL (`web_editor/preview_download_url`) — that's a temporary object URL the
+  editor loads internally, not a shareable page.
+
 ## 10. Finish
 `update_project(project_id, setup_complete=true)` to mark setup done.
 

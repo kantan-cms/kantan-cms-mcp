@@ -101,6 +101,14 @@ kantan_cms_mcp/
 ```
 export CMS_BASE_URL=https://api.kantan-cms.dev
 export KANTAN_MCP_KEY=mcp_...        # Account → MCP → New key
+# Optional — per-env hosting/preview domains, so get_hosting_status can report a
+# project's default live URL (https://<project_id>.<host_domain>) and its
+# viewable preview URL (https://<project_id>.<preview_domain>). Match the
+# frontend's VITE_HOST_DOMAIN / VITE_PREVIEW_DOMAIN for this environment:
+#   prod: kantan-cms.website / kantan-cms.review
+#   dev:  kantan-cms-dev.website / kantan-cms-dev.review
+export KANTAN_HOST_DOMAIN=kantan-cms.website
+export KANTAN_PREVIEW_DOMAIN=kantan-cms.review
 uv run kantan-cms-mcp
 ```
 
