@@ -42,10 +42,29 @@ def load_config() -> Config:
     ]
     if missing:
         raise ValueError(f"Missing environment variables: {', '.join(missing)}")
+    cms_base_url = os.environ["CMS_BASE_URL"]
+    host_domain, app_url = _default_domains(cms_base_url)
     return Config(
-        cms_base_url=os.environ["CMS_BASE_URL"],
+        cms_base_url=cms_base_url,
         mcp_key=os.environ["KANTAN_MCP_KEY"],
         ledger_path=os.environ.get("KANTAN_MCP_LEDGER", "kantan_mcp_ledger.json"),
-        host_domain=os.environ.get("KANTAN_HOST_DOMAIN") or None,
-        app_url=os.environ.get("KANTAN_APP_URL") or None,
+        # Explicit env wins; otherwise fall back to the known per-env domains
+        # derived from the CMS base URL, so hosting/preview URLs work without
+        # extra configuration.
+        host_domain=os.environ.get("KANTAN_HOST_DOMAIN") or host_domain,
+        app_url=os.environ.get("KANTAN_APP_URL") or app_url,
     )
+
+
+def _default_domains(cms_base_url: str) -> tuple[str | None, str | None]:
+    """(host_domain, app_url) inferred from the CMS base URL for the standard
+    prod/dev deployments. Returns (None, None) for anything unrecognized —
+    callers then rely on the KANTAN_HOST_DOMAIN / KANTAN_APP_URL env vars."""
+    u = cms_base_url.lower()
+    if "api.kantan-cms.com" in u:  # prod
+        return "kantan-cms.website", "https://app.kantan-cms.com"
+    if "kantan-cms.dev" in u or "api-dev.kantan-cms.com" in u:  # dev
+        # Host domain is known; the dev console URL isn't, so leave app_url to
+        # KANTAN_APP_URL (preview page is skipped until it's set).
+        return "kantan-cms-dev.website", None
+    return None, None

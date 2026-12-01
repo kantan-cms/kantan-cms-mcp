@@ -101,14 +101,14 @@ kantan_cms_mcp/
 ```
 export CMS_BASE_URL=https://api.kantan-cms.dev
 export KANTAN_MCP_KEY=mcp_...        # Account → MCP → New key
-# Optional — so get_hosting_status can report a project's default live URL and
-# its preview page. KANTAN_HOST_DOMAIN matches the frontend's VITE_HOST_DOMAIN
-# (default live = https://<project_id>.<host_domain>); KANTAN_APP_URL is the
-# console base (preview page = <app_url>/projects/<project_id>/preview):
-#   prod: kantan-cms.website  / https://app.kantan-cms.com
-#   dev:  kantan-cms-dev.website / <your dev console URL>
-export KANTAN_HOST_DOMAIN=kantan-cms.website
-export KANTAN_APP_URL=https://app.kantan-cms.com
+# Optional — these drive get_hosting_status's default live URL
+# (https://<project_id>.<KANTAN_HOST_DOMAIN>) and preview page
+# (<KANTAN_APP_URL>/projects/<project_id>/preview). They are auto-derived from
+# CMS_BASE_URL for the standard deployments (prod: kantan-cms.website +
+# https://app.kantan-cms.com; dev: kantan-cms-dev.website), so you usually don't
+# need to set them. Set them to override (e.g. the dev console URL):
+# export KANTAN_HOST_DOMAIN=kantan-cms.website
+# export KANTAN_APP_URL=https://app.kantan-cms.com
 uv run kantan-cms-mcp
 ```
 
