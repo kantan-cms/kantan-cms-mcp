@@ -12,8 +12,9 @@ from typing import Any
 from kantan_cms_mcp.domains.kantan_api import KantanApi
 
 # The build vault var the builder injects for the CMS API key (what the built
-# site reads). Matches configure_site_env / website-base-astro.
-_BUILDER_ENV_API_KEY = "CMS_API_KEY"
+# site reads) — the KANTAN_API_KEY convention used by the wizard / integration
+# guide. (configure_site_env still targets website-base-astro's CMS_API_KEY.)
+_BUILDER_ENV_API_KEY = "KANTAN_API_KEY"
 
 
 class ApiAccessUseCase:
@@ -291,8 +292,8 @@ class ApiAccessUseCase:
     ) -> dict:
         """Create an API key WITHOUT returning the raw token — echoing a secret in
         the tool response (shown to the agent) is a leak, and the backend keeps
-        only the hash. Optionally store it as the builder's CMS_API_KEY secret so
-        the build can read it.
+        only the hash. Optionally store it as the builder's KANTAN_API_KEY secret
+        so the build can read it.
 
         NOTE: when save_to_builder_env is False the token is unrecoverable
         afterward (it is neither shown nor stored); pass True (or use
