@@ -656,12 +656,16 @@ def register_tools(mcp: FastMCP) -> None:
         name: str,
         permissions: list | None = None,
         expires_at: str | None = None,
+        save_to_builder_env: bool = False,
     ) -> object:
-        """Generate a project API key (for /v1/api + /v1/public). Returns the raw
-        token ONCE (the backend stores only its hash). permissions default to
-        ["*"]; pass narrower scopes (e.g. ["records:read"]) for least privilege."""
-        return ApiAccessUseCase(_client()).create_api_key(
-            project_id, name, permissions, expires_at
+        """Generate a project API key (for /v1/api + /v1/public). The raw token is
+        NOT returned — the backend stores only its hash, and echoing a secret in
+        this response is a leak. Set save_to_builder_env=true to store it as the
+        build's CMS_API_KEY secret env var (what the builder injects); otherwise
+        the token is unrecoverable afterward. permissions default to ["*"]; pass
+        narrower scopes (e.g. ["records:read"]) for least privilege."""
+        return ApiAccessUseCase(_client()).create_api_key_managed(
+            project_id, name, permissions, expires_at, save_to_builder_env
         )
 
     @mcp.tool()
