@@ -591,10 +591,10 @@ def register_tools(mcp: FastMCP) -> None:
         """Hosting status + URLs for the project's build. `url` is the live site:
         the custom hosting URL if set, else the project's default host
         (https://<project_id>.<host_domain>) — `is_default_url` flags which.
-        `preview_url` is the viewable front-end preview
-        (https://<project_id>.<preview_domain>), NOT the internal presigned URL.
-        (Default/preview URLs require KANTAN_HOST_DOMAIN / KANTAN_PREVIEW_DOMAIN
-        to be configured.)"""
+        `preview_url` is the project's preview PAGE in the console app
+        (<app_url>/projects/<project_id>/preview) — what the user opens to view
+        the preview, NOT the internal presigned URL. (Default/preview URLs
+        require KANTAN_HOST_DOMAIN / KANTAN_APP_URL to be configured.)"""
         cfg = load_config()
         result = ApiAccessUseCase(_client()).get_hosting_status(project_id, web_baker_id)
         if isinstance(result, dict):

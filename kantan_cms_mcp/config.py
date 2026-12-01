@@ -13,15 +13,13 @@ class Config:
     mcp_key: str  # per-user MCP key, created in the console (account → MCP)
     # Idempotency ledger file (local). Override with KANTAN_MCP_LEDGER.
     ledger_path: str = "kantan_mcp_ledger.json"
-    # Per-env hosting/preview domains (the frontend's VITE_HOST_DOMAIN /
-    # VITE_PREVIEW_DOMAIN). A project's default live site is
-    # `https://<project_id>.<host_domain>` and its viewable preview is
-    # `https://<project_id>.<preview_domain>`. Optional — when unset the MCP
-    # just returns whatever the backend reports (no default/preview URL).
-    # e.g. prod: kantan-cms.website / kantan-cms.review
-    #      dev:  kantan-cms-dev.website / kantan-cms-dev.review
+    # Per-env default-host domain (the frontend's VITE_HOST_DOMAIN): a project's
+    # default live site is `https://<project_id>.<host_domain>`. Optional.
+    # e.g. prod: kantan-cms.website ; dev: kantan-cms-dev.website
     host_domain: str | None = None
-    preview_domain: str | None = None
+    # Console app base URL (e.g. https://app.kantan-cms.com). Used to build the
+    # project's preview PAGE in the console. Optional.
+    app_url: str | None = None
 
     @property
     def app_base(self) -> str:
@@ -32,10 +30,10 @@ class Config:
         return f"https://{project_id}.{self.host_domain}" if self.host_domain else None
 
     def preview_url(self, project_id: str) -> str | None:
-        """The project's viewable (front-end) preview URL — NOT the presigned
-        object URL the editor loads internally."""
-        d = self.preview_domain
-        return f"https://{project_id}.{d}" if d else None
+        """The project's preview PAGE in the console app (what the user opens to
+        view the preview) — NOT the presigned object URL the editor loads."""
+        base = self.app_url
+        return f"{base.rstrip('/')}/projects/{project_id}/preview" if base else None
 
 
 def load_config() -> Config:
@@ -49,5 +47,5 @@ def load_config() -> Config:
         mcp_key=os.environ["KANTAN_MCP_KEY"],
         ledger_path=os.environ.get("KANTAN_MCP_LEDGER", "kantan_mcp_ledger.json"),
         host_domain=os.environ.get("KANTAN_HOST_DOMAIN") or None,
-        preview_domain=os.environ.get("KANTAN_PREVIEW_DOMAIN") or None,
+        app_url=os.environ.get("KANTAN_APP_URL") or None,
     )
