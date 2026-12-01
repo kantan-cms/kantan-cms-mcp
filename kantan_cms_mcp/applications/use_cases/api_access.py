@@ -66,34 +66,12 @@ class ApiAccessUseCase:
         return self._api.request("PATCH", f"/tenant/{tenant_id}", body)
 
     def list_projects(self) -> list[dict]:
-        """CMS projects the caller is a member of, with the project's own
-        attributes so you can filter client-side (by status, visibility,
-        category, etc.). Only the caller's own projects. Shaped from
-        /project_users."""
-        resp = self._api.request("GET", "/project_users")
-        rows = (resp or {}).get("project_users") or []
-        out: list[dict] = []
-        for r in rows:
-            role = r.get("role") or {}
-            out.append(
-                {
-                    "project_id": r.get("project_id"),
-                    "name": r.get("project_name"),
-                    "tenant_id": r.get("project_tenant_id"),
-                    "role": role.get("name"),
-                    "description": r.get("project_description"),
-                    "status": r.get("project_status"),
-                    "visible": r.get("project_visible"),
-                    "category_id": r.get("project_category_id"),
-                    "sort_order": r.get("project_sort_order"),
-                    "setup_complete": r.get("project_setup_complete"),
-                    "created_at": r.get("project_created_at"),
-                    "updated_at": r.get("project_updated_at"),
-                    "last_deployed_at": r.get("project_last_deployed_at"),
-                    "last_built_at": r.get("project_last_built_at"),
-                }
-            )
-        return out
+        """CMS projects the caller is a member of, with each project's own
+        attributes (name, status, visibility, category, timestamps, …) and the
+        caller's role, so you can filter client-side. Only the caller's own
+        projects. From the projects API (GET /project)."""
+        resp = self._api.request("GET", "/project")
+        return (resp or {}).get("projects") or []
 
     # --- collections / records -------------------------------------------
     def list_collections(self, project_id: str) -> Any:
