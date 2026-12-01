@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from dataclasses import asdict
 from functools import lru_cache
+from pathlib import Path
 
 from fastmcp import FastMCP
 
@@ -58,7 +59,25 @@ def _ledger() -> Ledger:
     return Ledger(load_config().ledger_path)
 
 
+_DOCS_DIR = Path(__file__).resolve().parent.parent / "docs"
+
+
+def _read_playbook(name: str) -> str:
+    return (_DOCS_DIR / name).read_text(encoding="utf-8")
+
+
 def register_tools(mcp: FastMCP) -> None:
+    @mcp.tool()
+    def website_generation_playbook() -> str:
+        """The step-by-step playbook for generating a website with the Web Editor
+        through this MCP. CALL THIS FIRST, before generating a website:
+        generation needs prerequisites a bare generate_website_in_editor call
+        skips — create the collections, seed media images + blog content,
+        provision the build env vars (the "env file"), and activate the apps that
+        run and deploy the site. Returns the ordered recipe (markdown) mapping
+        each step to the MCP tool that performs it."""
+        return _read_playbook("website_generation_playbook.md")
+
     @mcp.tool()
     def read_lead_clients(path: str) -> list[dict]:
         """Parse a lead-client spreadsheet (.xlsx) into rows for review before
@@ -189,6 +208,11 @@ def register_tools(mcp: FastMCP) -> None:
         plain-language specification — the same flow as the editor's in-app "AI
         generate site" dialog. The AI picks a theme and builds a full multi-page
         site, then saves it as the project's editor site.
+
+        This is ONE step of a larger flow. Unless the prerequisites are already
+        done, call `website_generation_playbook()` first and follow it: the
+        collections must exist (their ids wire in below), and the build env vars
+        + apps must be set up before you can build/deploy the result.
 
         `specification`: describe the business, the pages you want, the tone,
         anything the AI should know.
