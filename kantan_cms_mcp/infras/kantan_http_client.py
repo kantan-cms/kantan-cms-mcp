@@ -35,7 +35,21 @@ class KantanHttpClient:
         resp = self._http.request(
             method, path, json=json, headers=self._headers(project_id)
         )
-        resp.raise_for_status()
+        try:
+            resp.raise_for_status()
+        except httpx.HTTPStatusError as e:
+            # Attach the response body to the error. FastAPI puts the actual
+            # reason (e.g. a 422's field-level validation errors) in the body;
+            # raise_for_status() alone drops it, leaving callers with "no detail".
+            detail: Any = resp.text[:2000]
+            try:
+                body = resp.json()
+                detail = body.get("detail", body) if isinstance(body, dict) else body
+            except ValueError:
+                pass
+            raise httpx.HTTPStatusError(
+                f"{e}. Response: {detail}", request=e.request, response=e.response
+            ) from e
         return resp
 
     # --- generic access (any /v1/app endpoint) -------------------------------
