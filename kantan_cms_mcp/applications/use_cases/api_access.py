@@ -49,6 +49,30 @@ class ApiAccessUseCase:
         out.sort(key=lambda e: (e["path"], e["method"]))
         return out
 
+    # --- tenants / projects the caller belongs to ------------------------
+    def list_tenants(self) -> Any:
+        """Tenants (workspaces) the caller is a member of: tenant_id, name, and
+        the caller's role. Only the caller's own tenants (accepted memberships)."""
+        return self._api.request("GET", "/tenant")
+
+    def list_projects(self) -> list[dict]:
+        """CMS projects the caller is a member of: project_id, name, role (and
+        tenant_id). Only the caller's own projects. Shaped from /project_users."""
+        resp = self._api.request("GET", "/project_users")
+        rows = (resp or {}).get("project_users") or []
+        out: list[dict] = []
+        for r in rows:
+            role = r.get("role") or {}
+            out.append(
+                {
+                    "project_id": r.get("project_id"),
+                    "name": r.get("project_name"),
+                    "tenant_id": r.get("project_tenant_id"),
+                    "role": role.get("name"),
+                }
+            )
+        return out
+
     # --- collections / records -------------------------------------------
     def list_collections(self, project_id: str) -> Any:
         return self._api.request("GET", "/collections/", project_id=project_id)
