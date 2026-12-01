@@ -56,8 +56,10 @@ class ApiAccessUseCase:
         return self._api.request("GET", "/tenant")
 
     def list_projects(self) -> list[dict]:
-        """CMS projects the caller is a member of: project_id, name, role (and
-        tenant_id). Only the caller's own projects. Shaped from /project_users."""
+        """CMS projects the caller is a member of, with the project's own
+        attributes so you can filter client-side (by status, visibility,
+        category, etc.). Only the caller's own projects. Shaped from
+        /project_users."""
         resp = self._api.request("GET", "/project_users")
         rows = (resp or {}).get("project_users") or []
         out: list[dict] = []
@@ -69,6 +71,16 @@ class ApiAccessUseCase:
                     "name": r.get("project_name"),
                     "tenant_id": r.get("project_tenant_id"),
                     "role": role.get("name"),
+                    "description": r.get("project_description"),
+                    "status": r.get("project_status"),
+                    "visible": r.get("project_visible"),
+                    "category_id": r.get("project_category_id"),
+                    "sort_order": r.get("project_sort_order"),
+                    "setup_complete": r.get("project_setup_complete"),
+                    "created_at": r.get("project_created_at"),
+                    "updated_at": r.get("project_updated_at"),
+                    "last_deployed_at": r.get("project_last_deployed_at"),
+                    "last_built_at": r.get("project_last_built_at"),
                 }
             )
         return out
