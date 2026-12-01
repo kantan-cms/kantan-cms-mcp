@@ -131,6 +131,30 @@ def register_tools(mcp: FastMCP) -> None:
         return CreateProjectUseCase(_client()).execute(name, description, tenant_id)
 
     @mcp.tool()
+    def list_tenants() -> object:
+        """List the tenants (workspaces) you belong to — tenant_id, name, and
+        your role. Only tenants you are a member of (accepted memberships;
+        pending invitations are excluded)."""
+        return ApiAccessUseCase(_client()).list_tenants()
+
+    @mcp.tool()
+    def list_projects() -> object:
+        """List the CMS projects you belong to — project_id, name, tenant_id, and
+        your role. Only projects you are a member of. Use this to find a
+        project's id by its name."""
+        return ApiAccessUseCase(_client()).list_projects()
+
+    @mcp.tool()
+    def update_tenant(
+        tenant_id: str,
+        name: str | None = None,
+        description: str | None = None,
+    ) -> object:
+        """Rename a tenant (workspace) or update its description. Owner or admin
+        only. Only the fields you pass are changed."""
+        return ApiAccessUseCase(_client()).update_tenant(tenant_id, name, description)
+
+    @mcp.tool()
     def move_project(project_id: str, destination_tenant_id: str) -> dict:
         """Move a project into another tenant. The backend enforces owner-of-both,
         single-member, and member-in-destination; it fails with a clear message
