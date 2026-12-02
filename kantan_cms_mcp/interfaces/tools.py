@@ -631,11 +631,6 @@ def register_tools(mcp: FastMCP) -> None:
         return ApiAccessUseCase(_client()).set_custom_domain(project_id, hostname)
 
     @mcp.tool()
-    def list_custom_hostnames(project_id: str) -> object:
-        """List the project's custom hostnames and their SSL/validation status."""
-        return ApiAccessUseCase(_client()).list_custom_hostnames(project_id)
-
-    @mcp.tool()
     def get_domain_status(project_id: str, hostname_id: str) -> object:
         """Live domain/SSL status, including the TXT ownership_verification and
         ssl.validation_records the customer must add to DNS to validate."""

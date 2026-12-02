@@ -207,11 +207,6 @@ class ApiAccessUseCase:
             "POST", "/hosting/domain/", {"hostname": hostname}, project_id
         )
 
-    def list_custom_hostnames(self, project_id: str) -> Any:
-        return self._api.request(
-            "GET", "/hosting/hostnames/", project_id=project_id
-        )
-
     def get_domain_status(self, project_id: str, hostname_id: str) -> Any:
         """Live domain/SSL status incl. the TXT ownership_verification +
         ssl.validation_records the customer must add to DNS."""
