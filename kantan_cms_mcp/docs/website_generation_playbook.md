@@ -99,8 +99,8 @@ the deploy goes straight live; with preview on it stages to preview first.
   if one is set, otherwise the project's **default host**
   `https://<project_id>.<host_domain>` (`is_default_url: true`). Give the user
   that `url`.
-- **Preview URL** — use the console app's preview PAGE
-  `<app_url>/projects/<project_id>/preview` (the `preview_url` field on
+- **Preview page** — use the console app's preview PAGE
+  `<app_url>/projects/<project_id>/preview` (the `preview_page` field on
   `get_hosting_status`). **Never** hand the user the internal presigned preview
   URL (`web_editor/preview_download_url`) — that's a temporary object URL the
   editor loads internally, not the preview page.
