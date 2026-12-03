@@ -129,3 +129,17 @@ class KantanApi(Protocol):
         to the editor; blocks for minutes). Optional collection ids wire the site
         to the CMS (media/blog/form). Returns {ok, reply, changed, pages}."""
         ...
+
+    def edit_website_in_editor(
+        self,
+        project_id: str,
+        prompt: str,
+        current_path: str | None = None,
+        selection: dict | None = None,
+    ) -> dict:
+        """Apply an AI edit to the project's existing Web Editor site from a
+        plain-language instruction (backend proxies to the editor's headless AI
+        run; blocks for minutes). `current_path` optionally focuses one page;
+        `selection` ({id, ...}) optionally scopes the edit to one block. Returns
+        {ok, text, changed}."""
+        ...
