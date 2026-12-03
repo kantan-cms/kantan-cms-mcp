@@ -15,6 +15,9 @@ from kantan_cms_mcp.applications.use_cases.create_project import CreateProjectUs
 from kantan_cms_mcp.applications.use_cases.download_website import (
     DownloadWebsiteUseCase,
 )
+from kantan_cms_mcp.applications.use_cases.edit_website_in_editor import (
+    EditWebsiteInEditorUseCase,
+)
 from kantan_cms_mcp.applications.use_cases.editor_astro import (
     ExportEditorSiteToAstroUseCase,
     UploadEditorSiteToRepositoryUseCase,
@@ -233,6 +236,38 @@ def register_tools(mcp: FastMCP) -> None:
             media_collection_id,
             blog_collection_id,
             form_collection_id,
+        )
+
+    @mcp.tool()
+    def edit_website_in_editor(
+        project_id: str,
+        instruction: str,
+        page_path: str | None = None,
+        block_id: str | None = None,
+    ) -> dict:
+        """Apply an AI edit to a project's EXISTING Web Editor site from a
+        plain-language instruction — the same agent that powers the editor's
+        in-app chat, run headlessly. Use this to change an already-generated
+        site; use `generate_website_in_editor` to build one from scratch.
+
+        `instruction`: what to change, in plain language (e.g. "rewrite the home
+        hero to emphasize same-day delivery", "add an FAQ section to the pricing
+        page", "switch to a darker theme").
+
+        `page_path` (optional): focus one page, e.g. "/" or "/pricing". Defaults
+        to the home page.
+        `block_id` (optional): scope the edit to a single block by its id (the
+        block's props.id) so unrelated blocks are left untouched.
+
+        Blocks until the edit finishes (minutes). The project must already have a
+        Web Editor site, and its tenant needs an active subscription / AI
+        credits. Requires the backend's WEB_EDITOR_URL to be configured. Returns
+        {ok, text, changed} (changed = the page paths it edited)."""
+        return EditWebsiteInEditorUseCase(_client()).execute(
+            project_id,
+            instruction,
+            page_path,
+            block_id,
         )
 
     @mcp.tool()

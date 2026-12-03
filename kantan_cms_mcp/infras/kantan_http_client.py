@@ -269,3 +269,24 @@ class KantanHttpClient:
         )
         resp.raise_for_status()
         return resp.json()
+
+    def edit_website_in_editor(
+        self, project_id: str, prompt: str,
+        current_path: str | None = None,
+        selection: dict | None = None,
+    ) -> dict:
+        # The backend proxies to the editor's headless AI run, which blocks for
+        # the whole agent loop, so this needs the same long timeout as generate.
+        resp = self._http.request(
+            "POST",
+            "/web_editor/ai_edit/",
+            json={
+                "prompt": prompt,
+                "current_path": current_path,
+                "selection": selection,
+            },
+            headers=self._headers(project_id),
+            timeout=660.0,
+        )
+        resp.raise_for_status()
+        return resp.json()

@@ -87,6 +87,11 @@ blog_collection_id, form_collection_id)` — pass the collection **ids** from st
 (not names). `specification` is plain language: site name, what the business is,
 pages/tone, and the media to feature. This blocks for minutes and bills as you.
 
+To **change an already-generated site** (rather than rebuild it), use
+`edit_website_in_editor(project_id, instruction, page_path=None, block_id=None)` —
+a plain-language edit run by the same AI agent; `page_path`/`block_id` optionally
+scope it to one page or block. Also blocks for minutes and bills as you.
+
 ## 9. Deploy to the live host
 `deploy_to_live(project_id)` publishes the generated site to the live host
 (the editor/web-baker "Move to Live" path). Then poll
