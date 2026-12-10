@@ -15,6 +15,8 @@ content looks empty).
   passed into the generate call to wire blog/media/form into the site.
 - **Apps (step 6) and the build env (step 7) must be set before generate/deploy.**
 - **`enable_hosting` before `deploy_to_live`.**
+- **upload_editor_site_to_repository → build_from_repository → deploy_to_live**, in that
+  order. deploy_to_live without a finished build publishes nothing.
 
 ---
 
@@ -92,12 +94,22 @@ To **change an already-generated site** (rather than rebuild it), use
 a plain-language edit run by the same AI agent; `page_path`/`block_id` optionally
 scope it to one page or block. Also blocks for minutes and bills as you.
 
-## 9. Deploy to the live host
-`deploy_to_live(project_id)` publishes the generated site to the live host
-(the editor/web-baker "Move to Live" path). Then poll
-`get_hosting_status(project_id, web_baker_id)` until `host_complete`
-(`host_error`/`build_error` = failure). With the project's Preview app/mode off,
-the deploy goes straight live; with preview on it stages to preview first.
+## 9. Build and deploy to the live host
+A Web Editor site must be turned into a bundle and built before it can be deployed.
+deploy_to_live on its own publishes nothing.
+1. `upload_editor_site_to_repository(project_id)`: converts the editor site to Astro and
+   stores it in the Repository as `website.zip`. Confirm it's there with
+   `kantan_request("GET", "/repository/", project_id)`.
+2. `build_from_repository(project_id, bundle="website.zip")`: starts a Builder build and
+   returns a build_id.
+3. Poll `kantan_request("GET", "/hosting/builds/", project_id)` until that build's status
+   is `build_complete` (usually about 1 minute). If it fails, read
+   `/hosting/builds/{build_id}/log/`.
+4. `deploy_to_live(project_id)`.
+5. Check: open the live URL and confirm it returns 200 (subpages use a trailing slash,
+   e.g. /about/). Do not report success based only on get_hosting_status.
+
+After editing a site with edit_website_in_editor, repeat steps 1–5 to publish the changes.
 
 **Reporting URLs to the user:**
 - **Live URL** — from `get_hosting_status`: it returns the custom hosting `url`

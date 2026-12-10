@@ -173,8 +173,56 @@ class ApiAccessUseCase:
         )
 
     def deploy_to_live(self, project_id: str) -> Any:
-        """Promote the current preview to the live/production host."""
-        return self._api.request("POST", "/hosting/deploy/", project_id=project_id)
+        """Promote an already-built site to the live/production host.
+
+        deploy_to_live only publishes an existing build; it never builds. A Web
+        Editor site has to be uploaded to the Repository and built there first
+        (upload_editor_site_to_repository -> build_from_repository). We don't
+        hard-block the call — the legacy web-baker generator deploys without a
+        managed-builder build — but we attach `has_build` / `latest_build_status`
+        so the caller can tell a no-op deploy from a real one."""
+        awareness = self._build_awareness(project_id)
+        result = self._api.request("POST", "/hosting/deploy/", project_id=project_id)
+        if isinstance(result, dict):
+            result.update(awareness)
+            if not awareness["has_build"]:
+                result["warning"] = (
+                    "No managed build found for this project (/hosting/builds/ is "
+                    "empty). If this is a Web Editor site, deploying now publishes "
+                    "nothing: run upload_editor_site_to_repository -> "
+                    "build_from_repository and wait for build_complete first. "
+                    "Confirm the live URL returns 200 before reporting success."
+                )
+        return result
+
+    # --- managed-builder build history -----------------------------------
+    def list_hosting_builds(self, project_id: str) -> list[dict]:
+        """Managed-builder ("Kantan builds it") build history, newest first
+        (GET /hosting/builds/). Returns [] when there are none or on error, so
+        callers can treat it as a plain "no build yet" signal."""
+        try:
+            resp = self._api.request(
+                "GET", "/hosting/builds/", project_id=project_id
+            )
+        except Exception:  # noqa: BLE001 - build awareness is best-effort
+            return []
+        if isinstance(resp, dict):
+            builds = resp.get("builds")
+            if isinstance(builds, list):
+                return builds
+        return []
+
+    def _build_awareness(self, project_id: str) -> dict:
+        """{has_build, latest_build_status} from the build history. `has_build`
+        is False when no managed build has ever run, which is the state that
+        makes a bare deploy_to_live / a "host_complete" status misleading for a
+        Web Editor site."""
+        builds = self.list_hosting_builds(project_id)
+        latest = builds[0] if builds else None
+        return {
+            "has_build": bool(builds),
+            "latest_build_status": (latest or {}).get("status"),
+        }
 
     def set_hosting(self, project_id: str, enabled: bool | None = None,
                     url: str | None = None) -> Any:
@@ -186,11 +234,37 @@ class ApiAccessUseCase:
             body["url"] = url
         return self._api.request("PATCH", "/hosting/", body, project_id)
 
+    # Hosting statuses that claim the site is published. If none of these is
+    # backed by an actual build, the project has never been built and the status
+    # is misleading (a bare deploy promoted empty content).
+    _PUBLISHED_STATUSES = frozenset(
+        {"host_complete", "preview_complete", "build_complete"}
+    )
+
     def get_hosting_status(self, project_id: str, web_baker_id: str) -> Any:
-        return self._api.request(
+        result = self._api.request(
             "GET", f"/web_baker/{web_baker_id}/hosting_status",
             project_id=project_id,
         )
+        if not isinstance(result, dict):
+            return result
+        awareness = self._build_awareness(project_id)
+        result["has_build"] = awareness["has_build"]
+        result["latest_build_status"] = awareness["latest_build_status"]
+        # Never let a "published" status stand when nothing was ever built: an
+        # agent must not report the site live when the live URL would 404.
+        if not awareness["has_build"] and result.get("status") in self._PUBLISHED_STATUSES:
+            result["host_status"] = result.get("status")
+            result["status"] = "no_build"
+            result["detail"] = (
+                "Reported '" + str(result["host_status"]) + "' but no build "
+                "exists (/hosting/builds/ is empty), so nothing is published. A "
+                "Web Editor site must be uploaded and built "
+                "(upload_editor_site_to_repository -> build_from_repository) "
+                "before deploy. Verify the live URL returns 200 before reporting "
+                "success."
+            )
+        return result
 
     def delete_preview(self, project_id: str) -> Any:
         return self._api.request("DELETE", "/preview/", project_id=project_id)

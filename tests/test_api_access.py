@@ -314,3 +314,75 @@ def test_schema_field_routing():
     )
     uc.delete_field("p-1", "c1", "f9")
     assert api.calls[-1] == ("DELETE", "/collections/c1/fields/f9", None, "p-1")
+
+
+class RoutingFakeApi:
+    """FakeApi that returns a canned response per (METHOD, path)."""
+
+    def __init__(self, responses: dict):
+        self.calls = []
+        self._responses = responses
+
+    def request(self, method, path, body=None, project_id=None):
+        self.calls.append((method, path, body, project_id))
+        return self._responses.get((method, path), {"ok": True})
+
+    def get_openapi(self):
+        return {}
+
+
+def test_get_hosting_status_flags_no_build_when_history_empty():
+    api = RoutingFakeApi({
+        ("GET", "/web_baker/wb1/hosting_status"): {
+            "status": "host_complete", "url": "https://example.com"
+        },
+        ("GET", "/hosting/builds/"): {"builds": []},
+    })
+    uc = ApiAccessUseCase(api)
+    res = uc.get_hosting_status("p-1", "wb1")
+    assert res["has_build"] is False
+    assert res["latest_build_status"] is None
+    assert res["status"] == "no_build"          # the misleading status is replaced
+    assert res["host_status"] == "host_complete"  # original preserved
+    assert "detail" in res
+
+
+def test_get_hosting_status_keeps_status_when_build_exists():
+    api = RoutingFakeApi({
+        ("GET", "/web_baker/wb1/hosting_status"): {"status": "host_complete"},
+        ("GET", "/hosting/builds/"): {
+            "builds": [{"id": "b2", "status": "build_complete"},
+                       {"id": "b1", "status": "build_error"}]
+        },
+    })
+    uc = ApiAccessUseCase(api)
+    res = uc.get_hosting_status("p-1", "wb1")
+    assert res["has_build"] is True
+    assert res["latest_build_status"] == "build_complete"  # newest first
+    assert res["status"] == "host_complete"                # left untouched
+    assert "host_status" not in res
+
+
+def test_deploy_to_live_warns_without_build():
+    api = RoutingFakeApi({
+        ("POST", "/hosting/deploy/"): {"status": "success", "message": "sent"},
+        ("GET", "/hosting/builds/"): {"builds": []},
+    })
+    uc = ApiAccessUseCase(api)
+    res = uc.deploy_to_live("p-1")
+    # Still dispatches the deploy (generator path has no managed build).
+    assert ("POST", "/hosting/deploy/", None, "p-1") in api.calls
+    assert res["has_build"] is False
+    assert "warning" in res
+
+
+def test_deploy_to_live_clean_when_build_exists():
+    api = RoutingFakeApi({
+        ("POST", "/hosting/deploy/"): {"status": "success"},
+        ("GET", "/hosting/builds/"): {"builds": [{"id": "b1", "status": "build_complete"}]},
+    })
+    uc = ApiAccessUseCase(api)
+    res = uc.deploy_to_live("p-1")
+    assert res["has_build"] is True
+    assert res["latest_build_status"] == "build_complete"
+    assert "warning" not in res
