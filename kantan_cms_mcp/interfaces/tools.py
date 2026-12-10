@@ -229,7 +229,13 @@ def register_tools(mcp: FastMCP) -> None:
 
         Blocks until generation finishes (minutes). The project's tenant needs an
         active subscription / AI credits. Requires the backend's WEB_EDITOR_URL to
-        be configured (otherwise returns a 'not configured' error)."""
+        be configured (otherwise returns a 'not configured' error).
+
+        The result is only SAVED IN THE EDITOR — it is not live yet. To publish it
+        you must upload, build and deploy it: `upload_editor_site_to_repository` →
+        `build_from_repository` → wait for `build_complete` → `deploy_to_live`
+        (see website_generation_playbook step 9). deploy_to_live alone publishes
+        nothing."""
         return GenerateWebsiteInEditorUseCase(_client()).execute(
             project_id,
             specification,
@@ -608,7 +614,17 @@ def register_tools(mcp: FastMCP) -> None:
 
     @mcp.tool()
     def deploy_to_live(project_id: str) -> object:
-        """Promote the current preview to the live/production host."""
+        """Promote an already-built site to the live/production host.
+
+        deploy_to_live only PUBLISHES a finished build — it does not build
+        anything. A Web Editor site must first be uploaded to the Repository and
+        built there: `upload_editor_site_to_repository` → `build_from_repository`
+        → wait for `build_complete` (see website_generation_playbook step 9).
+        Calling deploy_to_live with no finished build publishes nothing (the live
+        URL 404s). The result includes `has_build` / `latest_build_status`; if
+        `has_build` is false, no managed build exists — build first, then confirm
+        the live URL returns 200 before reporting success (don't trust
+        get_hosting_status alone)."""
         return ApiAccessUseCase(_client()).deploy_to_live(project_id)
 
     @mcp.tool()
@@ -630,7 +646,15 @@ def register_tools(mcp: FastMCP) -> None:
         (<app_url>/projects/<project_id>/preview) — what the user opens to view
         the preview, NOT the internal presigned URL. (Default URL + preview page
         are auto-derived from CMS_BASE_URL; override via KANTAN_HOST_DOMAIN /
-        KANTAN_APP_URL.)"""
+        KANTAN_APP_URL.)
+
+        Build awareness: the result also carries `has_build` (whether any managed
+        build exists) and `latest_build_status`. If the project has never been
+        built, a "published" status cannot be trusted — `status` is reported as
+        `no_build` (the original under `host_status`, with a `detail`). Do NOT
+        report a site live on `host_complete` alone: a Web Editor site needs
+        upload_editor_site_to_repository -> build_from_repository -> deploy_to_live
+        first, and you should confirm the live URL returns 200."""
         cfg = load_config()
         result = ApiAccessUseCase(_client()).get_hosting_status(project_id, web_baker_id)
         if isinstance(result, dict):
